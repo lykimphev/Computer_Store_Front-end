@@ -7,3 +7,4 @@ export * from "./Brand";
 export * from "./Supplier";
 export * from "./Role";
 export * from "./Permission";
+export * from "./Review";
