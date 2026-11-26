@@ -8,6 +8,7 @@ import { ProfilePage } from "../pages/ProfilePage";
 import { OrderSuccessPage } from "../pages/OrderSuccessPage";
 import { LoginPage } from "../pages/LoginPage";
 import { RegisterPage } from "../pages/RegisterPage";
+import { AdminPage } from "../pages/AdminPage";
 
 /**
  * APPLICATION ROUTES COMPONENT
@@ -29,6 +30,7 @@ export function AppRoutes() {
 
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/admin" element={<AdminPage />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

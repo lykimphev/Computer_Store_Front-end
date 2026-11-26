@@ -23,7 +23,7 @@ const getBackendBaseUrl = (): string => {
  */
 export const formatImageUrl = (img: string): string => {
   if (!img) return "/Image/Logo.png";
-  if (img.startsWith("http://") || img.startsWith("https://")) return img;
+  if (img.startsWith("http://") || img.startsWith("https://") || img.startsWith("data:")) return img;
   const cleanPath = img.startsWith("/") ? img : `/${img}`;
   const backendBase = getBackendBaseUrl();
   return `${backendBase}${cleanPath}`;

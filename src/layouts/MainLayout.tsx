@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Navbar, Nav, Container } from "react-bootstrap";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ShoppingCart, LogOut, User as UserIcon } from "lucide-react";
+import { ShoppingCart, LogOut, User as UserIcon, ShieldCheck } from "lucide-react";
 import { authService } from "../services/authService";
 import { cartService } from "../services/cartService";
 import { Footer } from "../components/Footer";
@@ -36,6 +36,10 @@ export default function MainLayout() {
     setCurrentUser(null);
     navigate("/login");
   };
+
+  const isAdmin =
+    Boolean(currentUser) &&
+    (Number(currentUser?.role_id) === 1 || currentUser?.role?.name?.toLowerCase() === "admin");
 
   return (
     <div className="bg-light min-vh-100 w-100 d-flex flex-column justify-content-between">
@@ -98,6 +102,11 @@ export default function MainLayout() {
 
               {currentUser ? (
                 <div className="d-flex align-items-center gap-2 text-white">
+                  {isAdmin && (
+                    <NavLink to="/admin" className="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3 d-flex align-items-center gap-1 text-decoration-none shadow-sm">
+                      <ShieldCheck size={15} /> Admin
+                    </NavLink>
+                  )}
                   <NavLink to="/profile" className="btn btn-sm btn-light text-primary fw-bold rounded-pill px-3 d-flex align-items-center gap-2 text-decoration-none shadow-sm">
                     {currentUser.avatar ? (
                       <img src={currentUser.avatar} alt="Avatar" className="rounded-circle" style={{ width: "20px", height: "20px", objectFit: "cover" }} />
@@ -121,6 +130,11 @@ export default function MainLayout() {
             <div className="d-lg-none pt-3 mt-2 border-top border-white border-opacity-25">
               {currentUser ? (
                 <div className="d-flex flex-column gap-2 text-white">
+                  {isAdmin && (
+                    <NavLink to="/admin" className="btn btn-warning text-dark fw-bold rounded-pill py-2 w-100 d-flex align-items-center justify-content-center gap-2 text-decoration-none shadow-sm">
+                      <ShieldCheck size={16} /> Admin Panel
+                    </NavLink>
+                  )}
                   <NavLink to="/profile" className="btn btn-light text-primary fw-bold rounded-pill py-2 w-100 d-flex align-items-center justify-content-center gap-2 text-decoration-none shadow-sm">
                     {currentUser.avatar ? (
                       <img src={currentUser.avatar} alt="Avatar" className="rounded-circle" style={{ width: "22px", height: "22px", objectFit: "cover" }} />
