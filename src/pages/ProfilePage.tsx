@@ -38,9 +38,11 @@ export const ProfilePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"profile" | "invoices">("profile");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("012 345 678");
-  const [address, setAddress] = useState("Phnom Penh, Cambodia");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
   const [avatar, setAvatar] = useState<string>("");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   // Edit Email State
@@ -73,7 +75,19 @@ export const ProfilePage: React.FC = () => {
     setCurrentUser(u);
     setFullName(u.fullName || "");
     setEmail(u.email || "");
+    setPhone(u.phone || "");
+    setAddress(u.address || "");
     setAvatar(u.avatar || "");
+
+    authService.refreshProfile().then((fresh) => {
+      if (!fresh) return;
+      setCurrentUser(fresh);
+      setFullName(fresh.fullName || "");
+      setEmail(fresh.email || "");
+      setPhone(fresh.phone || "");
+      setAddress(fresh.address || "");
+      if (fresh.avatar) setAvatar(fresh.avatar);
+    });
 
     // Check if URL specifies tab=invoices
     if (searchParams.get("tab") === "invoices") {
@@ -215,14 +229,25 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (currentUser) {
-      const updated = { ...currentUser, fullName, avatar };
-      authService.saveUser(updated);
-      setCurrentUser(updated);
+    if (!currentUser) return;
+    setSavingProfile(true);
+    setProfileError("");
+    try {
+      const res = await authService.updateProfile({
+        fullName,
+        phone,
+        address,
+        avatar,
+      });
+      setCurrentUser(res.data);
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
+    } catch (err: any) {
+      setProfileError(err?.response?.data?.message || err?.message || "Failed to save profile.");
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -570,12 +595,19 @@ export const ProfilePage: React.FC = () => {
                     <Trash2 size={16} /> Delete Account
                   </button>
 
+                  {profileError && (
+                    <div className="alert alert-danger py-2 px-3 small rounded-3 mb-2">
+                      {profileError}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
+                    disabled={savingProfile}
                     className="btn btn-primary px-4 py-2.5 rounded-pill fw-bold shadow-sm"
                     style={{ backgroundColor: "#1877F2" }}
                   >
-                    Save Changes
+                    {savingProfile ? "Saving..." : "Save Changes"}
                   </button>
                 </div>
               </form>

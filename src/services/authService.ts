@@ -156,6 +156,8 @@ export const AuthService = {
       id: rawUser.id,
       fullName: rawUser.name || rawUser.fullName || emailVal.split("@")[0],
       email: rawUser.email || emailVal,
+      phone: rawUser.phone || "",
+      address: rawUser.address || "",
       role: rawUser.role,
       role_id: rawUser.role_id,
       email_verified_at: rawUser.email_verified_at || null,
@@ -199,6 +201,8 @@ export const AuthService = {
       id: rawUser.id,
       fullName: rawUser.name || rawUser.fullName || rawUser.email?.split("@")[0] || "Google User",
       email: rawUser.email,
+      phone: rawUser.phone || "",
+      address: rawUser.address || "",
       role: rawUser.role,
       role_id: rawUser.role_id,
       email_verified_at: rawUser.email_verified_at || new Date().toISOString(),
@@ -342,6 +346,68 @@ export const AuthService = {
       statuscode: 200,
       message: response.data?.message || "Email updated successfully",
       data: current || rawUser,
+    };
+  },
+
+  refreshProfile: async (): Promise<User | null> => {
+    try {
+      const response = await apiClient.get("/auth/me");
+      const rawUser = response.data?.data || response.data;
+      if (!rawUser?.id) return AuthService.getCurrentUser();
+      const current = AuthService.getCurrentUser();
+      const merged: User = {
+        ...(current || {}),
+        id: rawUser.id,
+        fullName: rawUser.name || current?.fullName || "",
+        email: rawUser.email || current?.email || "",
+        phone: rawUser.phone || "",
+        address: rawUser.address || "",
+        avatar: rawUser.avatar || current?.avatar,
+        role: rawUser.role || current?.role,
+        role_id: rawUser.role_id ?? current?.role_id,
+        email_verified_at: rawUser.email_verified_at ?? current?.email_verified_at ?? null,
+        token: current?.token || AuthService.getToken() || undefined,
+      };
+      AuthService.saveUser(merged);
+      return merged;
+    } catch {
+      return AuthService.getCurrentUser();
+    }
+  },
+
+  updateProfile: async (payload: {
+    fullName?: string;
+    phone?: string;
+    address?: string;
+    avatar?: string;
+  }): Promise<ApiResponse<User>> => {
+    const response = await apiClient.put("/auth/profile", {
+      name: payload.fullName,
+      phone: payload.phone,
+      address: payload.address,
+      avatar: payload.avatar,
+    });
+    const rawUser = response.data?.data || response.data;
+    const current = AuthService.getCurrentUser();
+    const updated: User = {
+      ...(current || {}),
+      id: rawUser?.id || current?.id || "",
+      fullName: rawUser?.name ?? payload.fullName ?? current?.fullName ?? "",
+      email: rawUser?.email ?? current?.email ?? "",
+      phone: rawUser?.phone ?? payload.phone ?? "",
+      address: rawUser?.address ?? payload.address ?? "",
+      avatar: rawUser?.avatar ?? payload.avatar ?? current?.avatar,
+      role: rawUser?.role || current?.role,
+      role_id: rawUser?.role_id ?? current?.role_id,
+      email_verified_at: rawUser?.email_verified_at ?? current?.email_verified_at ?? null,
+      token: current?.token || AuthService.getToken() || undefined,
+    };
+    AuthService.saveUser(updated);
+    return {
+      success: true,
+      statuscode: 200,
+      message: response.data?.message || "Profile updated successfully",
+      data: updated,
     };
   },
 
