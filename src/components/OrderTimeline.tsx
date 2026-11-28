@@ -18,6 +18,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ status }) => {
       case "processing":
         return 3;
       case "shipping":
+      case "shipped":
         return 4;
       case "delivered":
       case "completed":

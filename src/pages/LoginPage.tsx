@@ -16,6 +16,10 @@ const STORAGE_KEY_ATTEMPTS = 'kp_login_failed_attempts';
 /**
  * LOGIN PAGE COMPONENT (With Eye Password Toggle & 5-Attempt Rate Limiting)
  */
+// Admins land on the dashboard after login; customers land on the storefront.
+const destinationFor = (u: any) =>
+  Number(u?.role_id) === 1 || u?.role?.name?.toLowerCase() === "admin" ? "/admin" : "/";
+
 export const LoginPage: React.FC<LoginPageProps> = ({
   onLoginSuccess,
   onNavigateToRegister,
@@ -96,7 +100,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setLockoutSeconds(0);
 
       if (onLoginSuccess) onLoginSuccess(user);
-      navigate('/');
+      navigate(destinationFor(user));
     } catch (err: any) {
       const backendData = err?.response?.data;
       if (err?.response?.status === 403) {
@@ -152,7 +156,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               setLockoutSeconds(0);
 
               if (onLoginSuccess) onLoginSuccess(res.data);
-              navigate('/');
+              navigate(destinationFor(res.data));
             } catch (err: any) {
               const msg = err?.response?.data?.message || err?.message || 'Failed to authenticate with backend.';
               setErrorMsg(msg);
@@ -170,7 +174,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             try {
               const res = await authService.loginWithGoogle(response.credential, 'login');
               if (onLoginSuccess) onLoginSuccess(res.data);
-              navigate('/');
+              navigate(destinationFor(res.data));
             } catch (err: any) {
               const msg = err?.response?.data?.message || err?.message || 'Google Login failed.';
               setErrorMsg(msg);
