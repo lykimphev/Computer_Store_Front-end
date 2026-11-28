@@ -193,7 +193,7 @@ export const PCBuilderPage: React.FC = () => {
 
                   {selectedItem && (
                     <div className="d-flex align-items-center gap-3 mt-2 p-2 bg-light rounded-3 border">
-                      <img src={selectedItem.image} alt={selectedItem.name} style={{ width: "42px", height: "42px", objectFit: "contain" }} />
+                      <img loading="lazy" decoding="async" src={selectedItem.image} alt={selectedItem.name} style={{ width: "42px", height: "42px", objectFit: "contain" }} />
                       <div className="flex-grow-1">
                         <div className="fw-semibold text-dark" style={{ fontSize: "13px" }}>{selectedItem.name}</div>
                         <div className="text-primary fw-bold" style={{ fontSize: "13px" }}>${Number(selectedItem.price).toFixed(2)}</div>

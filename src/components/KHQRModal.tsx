@@ -25,6 +25,7 @@ export const KHQRModal: React.FC<KHQRModalProps> = ({
 }) => {
   const [verifying, setVerifying] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [confirmError, setConfirmError] = useState<string>("");
 
   const dummyKhqrRef = `KHQR-ABA-${orderNumber}-${Date.now().toString().slice(-6)}`;
 
@@ -36,17 +37,20 @@ export const KHQRModal: React.FC<KHQRModalProps> = ({
 
   const handleConfirmPayment = async () => {
     setVerifying(true);
+    setConfirmError("");
     try {
+      // The server records this as a payment claim and an admin confirms receipt.
+      // The amount is taken from the order on the server, so it is not sent from here.
       await apiClient.post("/payments", {
         order_id: orderId,
         payment_method_code: "khqr",
-        amount: totalAmount,
       });
-
       onPaymentSuccess();
-    } catch {
-      // Fallback success if API call completes or offline
-      onPaymentSuccess();
+    } catch (err: any) {
+      setConfirmError(
+        err?.response?.data?.message ||
+          "We could not submit your payment. Check your connection and try again."
+      );
     } finally {
       setVerifying(false);
     }
@@ -88,7 +92,7 @@ export const KHQRModal: React.FC<KHQRModalProps> = ({
             {/* Real Uploaded KHQR Frame */}
             <div className="p-2 border border-2 border-danger rounded-4 bg-white d-inline-block shadow-sm mb-3 position-relative">
               <img
-                src="/Image/my_khqr.jpg"
+loading="lazy" decoding="async"                 src="/Image/my_khqr.jpg"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=KHQR_BAKONG_ABA_STORE_${orderNumber}_AMOUNT_${totalAmount}`;
                 }}
@@ -122,6 +126,9 @@ export const KHQRModal: React.FC<KHQRModalProps> = ({
             </div>
 
             {/* Action Buttons */}
+            {confirmError && (
+              <div className="alert alert-danger py-2 small mb-3" role="alert">{confirmError}</div>
+            )}
             <button
               onClick={handleConfirmPayment}
               disabled={verifying}

@@ -535,7 +535,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product,
               <div className="col-md-6 text-center">
                 <div className="p-3 bg-light rounded-4 border sticky-top" style={{ top: "1rem" }}>
                   <img
-                    src={product.image}
+loading="lazy" decoding="async"                     src={product.image}
                     alt={product.name}
                     className="img-fluid rounded-3"
                     style={{ maxHeight: "320px", width: "100%", objectFit: "contain" }}

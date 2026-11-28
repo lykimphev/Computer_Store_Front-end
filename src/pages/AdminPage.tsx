@@ -430,7 +430,7 @@ export const AdminPage: React.FC = () => {
         }}
       >
         <div className="d-flex align-items-center gap-2 px-2 py-3 mb-2 border-bottom border-secondary border-opacity-25">
-          <img src="/Image/Logo.png" alt="Logo" className="rounded bg-white p-1" style={{ width: "32px", height: "32px", objectFit: "contain" }} />
+          <img loading="lazy" decoding="async" src="/Image/Logo.png" alt="Logo" className="rounded bg-white p-1" style={{ width: "32px", height: "32px", objectFit: "contain" }} />
           <span className="fw-bold fs-5 text-info">KP Store Admin</span>
         </div>
 

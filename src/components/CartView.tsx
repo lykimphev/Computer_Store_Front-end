@@ -72,7 +72,7 @@ export const CartView: React.FC<CartViewProps> = ({
                     <div className="d-flex align-items-center justify-content-between flex-wrap gap-3">
                       <div className="d-flex align-items-center gap-3 flex-grow-1" style={{ minWidth: "180px" }}>
                         <img
-                          src={item.product.image}
+loading="lazy" decoding="async"                           src={item.product.image}
                           alt={item.product.name}
                           className="rounded-3 bg-light p-1 border"
                           style={{ width: "75px", height: "75px", objectFit: "contain", flexShrink: 0 }}

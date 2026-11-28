@@ -46,7 +46,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onViewDetail,
         onClick={() => onViewDetail(product)}
       >
         <img
-          src={product.image}
+loading="lazy" decoding="async"           src={product.image}
           alt={product.name}
           className="img-fluid"
           style={{ maxHeight: "135px", maxWidth: "90%", objectFit: "contain", opacity: isOutOfStock ? 0.6 : 1, transition: "transform 0.3s ease" }}

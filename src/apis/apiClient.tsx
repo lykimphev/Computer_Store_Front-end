@@ -5,7 +5,7 @@ import axios from 'axios';
  * ===========================
  * Centralized HTTP client configured with request & response interceptors.
  */
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const apiClient = axios.create({
   baseURL: API_URL,

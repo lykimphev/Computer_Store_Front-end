@@ -180,13 +180,18 @@ export const AuthService = {
     };
   },
 
+  /**
+   * Google sign-in. The browser sends only Google's token (an ID token `credential`
+   * or an OAuth `access_token`); the backend verifies it with Google and derives the
+   * account from that verified identity. Never send an email/profile from the browser.
+   */
   loginWithGoogle: async (
-    credentialOrData: string | { email?: string; name?: string; google_id?: string; avatar?: string; mode?: 'login' | 'register' },
+    tokenOrData: string | { access_token: string; mode?: 'login' | 'register' },
     mode: 'login' | 'register' = 'login'
   ): Promise<ApiResponse<User>> => {
-    const payload = typeof credentialOrData === "string"
-      ? { credential: credentialOrData, mode }
-      : { ...credentialOrData, mode: credentialOrData.mode || mode };
+    const payload = typeof tokenOrData === "string"
+      ? { credential: tokenOrData, mode }
+      : { access_token: tokenOrData.access_token, mode: tokenOrData.mode || mode };
 
     const response = await apiClient.post("/auth/google", payload);
     const resData = response.data?.data || response.data || response;
@@ -207,7 +212,7 @@ export const AuthService = {
       role_id: rawUser.role_id,
       email_verified_at: rawUser.email_verified_at || new Date().toISOString(),
       token,
-      avatar: (typeof credentialOrData !== "string" ? credentialOrData.avatar : null) || rawUser.avatar,
+      avatar: rawUser.avatar,
     };
 
     if (user.avatar && user.email) {
@@ -289,7 +294,14 @@ export const AuthService = {
 
   sendVerificationOtp: async (): Promise<{ success: boolean; message: string; expires_in?: number; preview_code?: string; already_verified?: boolean }> => {
     const response = await apiClient.post("/auth/send-verification-otp");
-    return response.data;
+    const body = response.data?.data || {};
+    return {
+      success: !!response.data?.success,
+      message: response.data?.message || "",
+      expires_in: body.expires_in,
+      preview_code: body.preview_code,
+      already_verified: !!body.already_verified,
+    };
   },
 
   verifyOtp: async (otp: string): Promise<ApiResponse<User>> => {
@@ -308,21 +320,6 @@ export const AuthService = {
       statuscode: 200,
       message: response.data?.message || "Email verified successfully",
       data: current || rawUser,
-    };
-  },
-
-  verifyEmailDirect: async (): Promise<ApiResponse<User>> => {
-    const response = await apiClient.post("/auth/verify-email");
-    const current = AuthService.getCurrentUser();
-    if (current) {
-      current.email_verified_at = new Date().toISOString();
-      AuthService.saveUser(current);
-    }
-    return {
-      success: true,
-      statuscode: 200,
-      message: response.data?.message || "Email verified successfully",
-      data: current!,
     };
   },
 

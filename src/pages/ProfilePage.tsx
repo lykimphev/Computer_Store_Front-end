@@ -160,10 +160,21 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  // Email verification is proven with a 6-digit code sent to the inbox.
   const handleDirectVerify = async () => {
     setVerifyingEmail(true);
     try {
-      const res = await authService.verifyEmailDirect();
+      const sent = await authService.sendVerificationOtp();
+      if (sent.already_verified) {
+        setVerifyEmailSuccess(true);
+        return;
+      }
+      const code = window.prompt(
+        "We sent a 6-digit verification code to your email. Enter it here:",
+        sent.preview_code || ""
+      );
+      if (!code) return;
+      const res = await authService.verifyOtp(code.trim());
       if (currentUser) {
         const updated = {
           ...currentUser,
@@ -175,7 +186,7 @@ export const ProfilePage: React.FC = () => {
       setVerifyEmailSuccess(true);
       setTimeout(() => setVerifyEmailSuccess(false), 4000);
     } catch (err: any) {
-      console.error("Verification failed:", err);
+      window.alert(err?.response?.data?.message || "Verification failed. Please try again.");
     } finally {
       setVerifyingEmail(false);
     }
@@ -296,7 +307,7 @@ export const ProfilePage: React.FC = () => {
                 title="Click to change profile picture"
               >
                 {avatar ? (
-                  <img src={avatar} alt="Profile Avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <img loading="lazy" decoding="async" src={avatar} alt="Profile Avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 ) : (
                   <UserIcon size={48} />
                 )}
@@ -711,7 +722,7 @@ export const ProfilePage: React.FC = () => {
                                   >
                                     <div className="d-flex align-items-center gap-3">
                                       <img
-                                        src={formatImageUrl(it.product?.image || it.product?.image_url || "/Image/Logo.png")}
+loading="lazy" decoding="async"                                         src={formatImageUrl(it.product?.image || it.product?.image_url || "/Image/Logo.png")}
                                         onError={(e) => {
                                           (e.target as HTMLImageElement).src = "/Image/Logo.png";
                                         }}

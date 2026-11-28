@@ -77,7 +77,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
                   style={{ width: "65px", height: "65px" }}
                 >
                   <img
-                    src="/Image/Logo.png"
+loading="lazy" decoding="async"                     src="/Image/Logo.png"
                     alt="Logo"
                     style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
                   />
@@ -191,7 +191,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
                           <td>
                             <div className="d-flex align-items-center gap-2">
                               <img
-                                src={formatImageUrl(it.product?.image || it.product?.image_url || "/Image/Logo.png")}
+loading="lazy" decoding="async"                                 src={formatImageUrl(it.product?.image || it.product?.image_url || "/Image/Logo.png")}
                                 onError={(e) => {
                                   (e.target as HTMLImageElement).src = "/Image/Logo.png";
                                 }}
@@ -254,7 +254,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
             <div className="d-flex justify-content-between align-items-end pt-3 border-top flex-wrap gap-3">
               <div>
                 <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=KP_STORE_INVOICE_${invNum}_AMOUNT_${totalAmt}`}
+loading="lazy" decoding="async"                   src={`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=KP_STORE_INVOICE_${invNum}_AMOUNT_${totalAmt}`}
                   alt="Invoice QR Verification"
                   style={{ width: "80px", height: "80px" }}
                   className="rounded border p-1"

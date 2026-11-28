@@ -142,24 +142,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             }
 
             try {
-              // Fetch user profile from Google UserInfo endpoint
-              const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-              });
-              const googleUser = await userInfoRes.json();
-
-              if (!googleUser.email) {
-                throw new Error('Unable to retrieve email from Google.');
-              }
-
-              // Send verified profile to Laravel Backend with strict 'login' mode
-              const res = await authService.loginWithGoogle({
-                email: googleUser.email,
-                name: googleUser.name,
-                google_id: googleUser.sub,
-                avatar: googleUser.picture,
-                mode: 'login',
-              }, 'login');
+              // Send only Google's token. The backend verifies it and derives the account itself.
+              const res = await authService.loginWithGoogle({ access_token: tokenResponse.access_token, mode: 'login' });
 
               // Reset attempts on successful Google login
               localStorage.removeItem(STORAGE_KEY_LOCKOUT);
@@ -231,7 +215,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <ArrowLeft size={18} color="#1877F2" />
           </button>
           <div className="mx-auto rounded-circle bg-white shadow-sm p-1 mb-2 d-inline-block" style={{ width: '60px', height: '60px' }}>
-            <img src="/Image/Logo.png" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+            <img loading="lazy" decoding="async" src="/Image/Logo.png" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
           </div>
           <h4 className="fw-bold mb-1">Welcome Back!</h4>
           <p className="small opacity-75 mb-0">Log in to KP Computer Store</p>

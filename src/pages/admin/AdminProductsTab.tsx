@@ -248,7 +248,7 @@ export const AdminProductsTab: React.FC<AdminProductsTabProps> = ({
                 <td>
                   <div className="d-flex align-items-center gap-3">
                     <img
-                      src={formatImageUrl(p.image)}
+loading="lazy" decoding="async"                       src={formatImageUrl(p.image)}
                       alt={p.name}
                       className="rounded-3 border bg-light p-1"
                       style={{ width: "44px", height: "44px", objectFit: "contain" }}
@@ -459,7 +459,7 @@ export const AdminProductsTab: React.FC<AdminProductsTabProps> = ({
                       <label className="form-label small fw-semibold">Product Image (URL or Upload File)</label>
                       <div className="d-flex flex-wrap align-items-center gap-2">
                         <img
-                          src={formatImageUrl(form.image)}
+loading="lazy" decoding="async"                           src={formatImageUrl(form.image)}
                           alt="Preview"
                           className="rounded-3 border bg-light p-1"
                           style={{ width: "52px", height: "52px", objectFit: "contain" }}

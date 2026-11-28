@@ -187,7 +187,7 @@ export const AdminDashboardTab: React.FC<AdminDashboardTabProps> = ({
                   >
                     <div className="d-flex align-items-center gap-2 overflow-hidden">
                       <img
-                        src={formatImageUrl(p.image)}
+loading="lazy" decoding="async"                         src={formatImageUrl(p.image)}
                         alt={p.name}
                         className="rounded"
                         style={{ width: "34px", height: "34px", objectFit: "contain", background: "#fff" }}
