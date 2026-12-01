@@ -154,6 +154,12 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
     );
   }
 
+  const deliveryEmployees = employees.filter(
+    (emp) =>
+      String(emp.status || "").toLowerCase() === "active" &&
+      String(emp.position || "").toLowerCase().includes("delivery")
+  );
+
   return (
     <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
       <h5 className="fw-bold text-dark mb-1">Orders Management ({orders.length})</h5>
@@ -166,14 +172,20 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
               <th>Order #</th>
               <th>Customer</th>
               <th>Total</th>
-              <th>Delivery Staff</th>
+              <th>Delivery</th>
               <th>Payment</th>
               <th>Order Status</th>
               <th className="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {orders.map((ord) => (
+            {orders.map((ord) => {
+              const assignedExtra =
+                ord.employee_id && !deliveryEmployees.some((d) => Number(d.id) === Number(ord.employee_id))
+                  ? employees.find((e) => Number(e.id) === Number(ord.employee_id))
+                  : null;
+              const driverOptions = assignedExtra ? [assignedExtra, ...deliveryEmployees] : deliveryEmployees;
+              return (
               <tr key={ord.id}>
                 <td>
                   <div className="font-monospace fw-bold small">{ord.order_number}</div>
@@ -198,7 +210,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     }
                   >
                     <option value="">Unassigned</option>
-                    {employees.map((emp) => (
+                    {driverOptions.map((emp) => (
                       <option key={emp.id} value={String(emp.id)}>
                         {emp.name}
                       </option>
@@ -252,7 +264,8 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
