@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, Trash2, Star, PackagePlus } from "lucide-react";
+import { Plus, Pencil, Trash2, Star, PackagePlus, X } from "lucide-react";
 import { AdminService } from "../../services/adminService";
 
 interface AdminStockReviewsTabProps {
@@ -26,6 +26,39 @@ export const AdminStockReviewsTab: React.FC<AdminStockReviewsTabProps> = ({
   const [qty, setQty] = useState("5");
   const [unitCost, setUnitCost] = useState("100");
   const [saving, setSaving] = useState(false);
+  const [editingPo, setEditingPo] = useState<any | null>(null);
+  const [editForm, setEditForm] = useState({ supplier_id: "", qty: "1", unit_cost: "0" });
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openEditPurchase = (po: any) => {
+    const firstItem = po.items?.[0];
+    setEditingPo(po);
+    setEditForm({
+      supplier_id: String(po.supplierId || suppliers[0]?.id || ""),
+      qty: String(firstItem?.qty ?? 1),
+      unit_cost: String(Number(firstItem?.unitCost ?? po.totalCost ?? 0)),
+    });
+  };
+
+  const handleUpdatePurchase = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPo) return;
+    setSavingEdit(true);
+    try {
+      await AdminService.purchases.update(editingPo.id, {
+        supplier_id: Number(editForm.supplier_id),
+        qty: Number(editForm.qty),
+        unit_cost: Number(editForm.unit_cost),
+      });
+      setEditingPo(null);
+      onNotify("Purchase updated & stock synced!");
+      await onRefresh();
+    } catch (err: any) {
+      onNotify(err?.response?.data?.message || "Failed to update purchase", "danger");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const handleStockIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -223,13 +256,24 @@ export const AdminStockReviewsTab: React.FC<AdminStockReviewsTabProps> = ({
                   <td><span className="badge bg-success-subtle text-success rounded-pill">{po.status}</span></td>
                   <td className="small text-muted">{new Date(po.purchaseDate).toLocaleDateString()}</td>
                   <td className="text-end">
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline-danger rounded-2"
-                      onClick={() => handleDeletePurchase(po.id)}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="d-inline-flex gap-1">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary rounded-2"
+                        onClick={() => openEditPurchase(po)}
+                        title="Edit purchase"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger rounded-2"
+                        onClick={() => handleDeletePurchase(po.id)}
+                        title="Delete purchase"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -237,6 +281,72 @@ export const AdminStockReviewsTab: React.FC<AdminStockReviewsTabProps> = ({
           </table>
         </div>
       </div>
+
+      {editingPo && (
+        <div
+          className="modal fade show d-block"
+          style={{ backgroundColor: "rgba(15, 23, 42, 0.65)", zIndex: 1055 }}
+          onClick={() => setEditingPo(null)}
+        >
+          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content rounded-4 border-0 shadow-lg">
+              <div className="modal-header border-0 pb-0">
+                <h5 className="modal-title fw-bold">Edit {editingPo.purchaseNumber}</h5>
+                <button type="button" className="btn btn-light btn-sm rounded-circle" onClick={() => setEditingPo(null)}>
+                  <X size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleUpdatePurchase}>
+                <div className="modal-body d-flex flex-column gap-3">
+                  <div>
+                    <label className="form-label small fw-semibold">Supplier</label>
+                    <select
+                      className="form-select"
+                      value={editForm.supplier_id}
+                      onChange={(e) => setEditForm({ ...editForm, supplier_id: e.target.value })}
+                    >
+                      {suppliers.map((s) => (
+                        <option key={s.id} value={String(s.id)}>{s.company_name || s.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="row g-2">
+                    <div className="col-6">
+                      <label className="form-label small fw-semibold">Qty</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="form-control"
+                        required
+                        value={editForm.qty}
+                        onChange={(e) => setEditForm({ ...editForm, qty: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label small fw-semibold">Unit Cost ($)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        className="form-control"
+                        required
+                        value={editForm.unit_cost}
+                        onChange={(e) => setEditForm({ ...editForm, unit_cost: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="modal-footer border-0">
+                  <button type="button" className="btn btn-light rounded-3" onClick={() => setEditingPo(null)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary rounded-3 fw-semibold px-4" disabled={savingEdit}>
+                    {savingEdit ? "Saving..." : "Update Purchase"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
