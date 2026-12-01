@@ -695,9 +695,20 @@ export const ProfilePage: React.FC = () => {
                           </div>
 
                           <div className="d-flex align-items-center gap-2">
-                            <span className="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-bold">
-                              <ShieldCheck size={12} className="me-1" /> Paid
-                            </span>
+                            {(() => {
+                              const pStatus = String(order.payment_status || "pending").toLowerCase();
+                              const isPaid = pStatus === "paid";
+                              const badgeClass = isPaid
+                                ? "bg-success-subtle text-success"
+                                : pStatus === "failed"
+                                  ? "bg-danger-subtle text-danger"
+                                  : "bg-warning-subtle text-dark";
+                              return (
+                                <span className={`badge ${badgeClass} px-3 py-1 rounded-pill fw-bold text-capitalize`}>
+                                  <ShieldCheck size={12} className="me-1" /> {pStatus}
+                                </span>
+                              );
+                            })()}
                             <span className="badge bg-info-subtle text-info px-3 py-1 rounded-pill fw-bold text-uppercase">
                               {order.order_status || "Processing"}
                             </span>
