@@ -26,6 +26,7 @@ export const KHQRModal: React.FC<KHQRModalProps> = ({
   const [verifying, setVerifying] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [confirmError, setConfirmError] = useState<string>("");
+  const [qrFailed, setQrFailed] = useState<boolean>(false);
 
   const dummyKhqrRef = `KHQR-ABA-${orderNumber}-${Date.now().toString().slice(-6)}`;
 
@@ -91,15 +92,20 @@ export const KHQRModal: React.FC<KHQRModalProps> = ({
 
             {/* Real Uploaded KHQR Frame */}
             <div className="p-2 border border-2 border-danger rounded-4 bg-white d-inline-block shadow-sm mb-3 position-relative">
-              <img
-loading="lazy" decoding="async"                 src="/Image/my_khqr.jpg"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=KHQR_BAKONG_ABA_STORE_${orderNumber}_AMOUNT_${totalAmount}`;
-                }}
-                alt="Bakong KHQR Code"
-                className="img-fluid rounded-3"
-                style={{ width: "240px", height: "auto", maxHeight: "300px", objectFit: "contain" }}
+              {qrFailed ? (
+                <div className="alert alert-warning small mb-0" style={{ width: "240px" }} role="alert">
+                  The KHQR code could not be loaded. Please do not pay yet; refresh or contact the store.
+                </div>
+              ) : (
+                <img
+                  decoding="async"
+                  src="/Image/my_khqr.jpg"
+                  onError={() => setQrFailed(true)}
+                  alt="Bakong KHQR Code"
+                  className="img-fluid rounded-3"
+                  style={{ width: "240px", height: "auto", maxHeight: "300px", objectFit: "contain" }}
                 />
+              )}
               <div className="mt-2 small fw-bold text-dark">KP COMPUTER STORE (USD)</div>
             </div>
 
@@ -131,7 +137,7 @@ loading="lazy" decoding="async"                 src="/Image/my_khqr.jpg"
             )}
             <button
               onClick={handleConfirmPayment}
-              disabled={verifying}
+              disabled={verifying || qrFailed}
               className="btn btn-danger w-100 py-3 rounded-3 fw-bold fs-6 shadow-sm d-flex align-items-center justify-content-center gap-2"
               style={{ backgroundColor: "#E61938", borderColor: "#E61938" }}
             >

@@ -41,7 +41,8 @@ apiClient.interceptors.response.use(
       url: error.config?.url,
     });
 
-    if (status === 401 || status === 403) {
+    // 403 means "signed in but not allowed", so only 401 ends the session.
+    if (status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('kp_computer_user_session');
     }
