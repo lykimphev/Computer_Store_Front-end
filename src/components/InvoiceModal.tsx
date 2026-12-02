@@ -34,6 +34,10 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
   const totalAmt = Number(order.total_amount || 0);
 
   const items = order.items || [];
+  const isPaid = String(order.payment_status || "").toLowerCase() === "paid";
+
+  // The API sends category and brand as objects; older data may hold plain strings.
+  const nameOf = (value: any): string => (typeof value === "string" ? value : value?.name || "");
 
   const handlePrint = () => {
     window.print();
@@ -122,9 +126,15 @@ loading="lazy" decoding="async"                     src="/Image/Logo.png"
                   </div>
                   <div className="d-flex justify-content-between small mb-1">
                     <span className="text-muted">Payment Status:</span>
-                    <span className="badge bg-success-subtle text-success fw-bold px-2 py-1 rounded-pill">
-                      <ShieldCheck size={12} className="me-1" /> PAID (Verified)
-                    </span>
+                    {isPaid ? (
+                      <span className="badge bg-success-subtle text-success fw-bold px-2 py-1 rounded-pill">
+                        <ShieldCheck size={12} className="me-1" /> PAID (Verified)
+                      </span>
+                    ) : (
+                      <span className="badge bg-warning-subtle text-warning-emphasis fw-bold px-2 py-1 rounded-pill text-uppercase">
+                        {order.payment_status || "pending"}
+                      </span>
+                    )}
                   </div>
                   <div className="d-flex justify-content-between small">
                     <span className="text-muted">Delivery Status:</span>
@@ -174,7 +184,8 @@ loading="lazy" decoding="async"                     src="/Image/Logo.png"
                       const prodSub = Number(it.subtotal || prodPrice * prodQty);
 
                       const orderDate = order?.created_at ? new Date(order.created_at) : new Date();
-                      const isLaptop = (it.product?.category || "").toLowerCase() === "laptop";
+                      const isLaptop = nameOf(it.product?.category).toLowerCase().startsWith("laptop");
+                      const brandName = nameOf(it.product?.brand);
                       const warrantyYears = isLaptop ? 2 : 1;
                       const expiryDate = new Date(orderDate);
                       expiryDate.setFullYear(expiryDate.getFullYear() + warrantyYears);
@@ -201,7 +212,7 @@ loading="lazy" decoding="async"                                 src={formatImage
                               />
                               <div>
                                 <div className="fw-bold text-dark">{prodName}</div>
-                                {it.product?.brand && <span className="small text-muted">{it.product.brand}</span>}
+                                {brandName && <span className="small text-muted">{brandName}</span>}
                               </div>
                             </div>
                           </td>

@@ -112,6 +112,25 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  // Staff change order status from the admin panel, so keep an open invoice list current:
+  // re-check every 15 seconds and when the customer returns to this tab.
+  useEffect(() => {
+    if (activeTab !== "invoices") return;
+    const refresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      const res = await orderService.getUserOrders(currentUser?.email);
+      // A failed check keeps the list already on screen.
+      if (res.success && res.data) setOrders(res.data);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [activeTab, currentUser?.email]);
+
   const handleAvatarClick = () => {
     fileInputRef.current?.click();
   };
@@ -746,7 +765,7 @@ loading="lazy" decoding="async"                                         src={for
                                         <div className="d-flex align-items-center gap-2 mt-0.5">
                                           <span className="text-muted small">Qty: {prodQty} &times; ${prodPrice.toFixed(2)}</span>
                                           <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5 rounded-pill" style={{ fontSize: "10px" }}>
-                                            🛡️ {(it.product?.category || "").toLowerCase() === "laptop" ? "2 Yrs Warranty" : "1 Yr Warranty"}
+                                            🛡️ {String(it.product?.category?.name ?? it.product?.category ?? "").toLowerCase().startsWith("laptop") ? "2 Yrs Warranty" : "1 Yr Warranty"}
                                           </span>
                                         </div>
                                       </div>

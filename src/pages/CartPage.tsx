@@ -133,7 +133,7 @@ export const CartPage: React.FC<CartPageProps> = (props) => {
       state: {
         orderNumber: orderNum,
         totalAmount: amt,
-        paymentMethod: "Bakong KHQR (Paid)",
+        paymentMethod: "Bakong KHQR (Awaiting confirmation)",
       },
     });
   };

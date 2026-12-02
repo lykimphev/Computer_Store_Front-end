@@ -10,7 +10,7 @@ export const OrderSuccessPage: React.FC = () => {
 
   const orderNumber = stateData.orderNumber || `ORD-KP-${Math.floor(100000 + Math.random() * 900000)}`;
   const totalAmount = stateData.totalAmount || 0;
-  const paymentMethod = stateData.paymentMethod || 'Bakong KHQR (Paid)';
+  const paymentMethod = stateData.paymentMethod || 'Bakong KHQR (Awaiting confirmation)';
 
   return (
     <div className="container py-5">
@@ -24,20 +24,20 @@ export const OrderSuccessPage: React.FC = () => {
             </div>
 
             <span className="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-bold mb-3 fs-6 align-self-center">
-              <ShieldCheck size={16} className="me-1" /> Payment Verified Successfully
+              <ShieldCheck size={16} className="me-1" /> Order Received
             </span>
 
             <h2 className="fw-bold text-dark mb-2">Thank You For Your Order!</h2>
             <p className="text-secondary mb-4" style={{ fontSize: '15px' }}>
-              Your order has been placed and confirmed. Our team is packing your items for delivery.
+              Your order has been placed. Our team will confirm it and update its progress.
             </p>
 
             {/* 5-Step Order Progress Timeline */}
             <div className="card border rounded-4 p-3 mb-4 bg-light bg-opacity-50 text-start shadow-xs">
               <div className="small fw-bold text-secondary text-uppercase mb-1">
-                📦 Live Order Progress
+                📦 Order Progress
               </div>
-              <OrderTimeline status="processing" />
+              <OrderTimeline status="pending" />
             </div>
 
             {/* Order Details Receipt Box */}
@@ -48,7 +48,7 @@ export const OrderSuccessPage: React.FC = () => {
               </div>
 
               <div className="d-flex justify-content-between align-items-center mb-2">
-                <span className="text-muted small">Total Paid:</span>
+                <span className="text-muted small">Order Total:</span>
                 <span className="fw-bold text-primary fs-5">${Number(totalAmount).toFixed(2)}</span>
               </div>
 
@@ -59,7 +59,7 @@ export const OrderSuccessPage: React.FC = () => {
 
               <div className="d-flex justify-content-between align-items-center mb-2">
                 <span className="text-muted small">Order Status:</span>
-                <span className="badge bg-success text-white rounded-pill px-3 py-1 fw-bold">Processing</span>
+                <span className="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">Pending</span>
               </div>
 
               {/* <div className="d-flex justify-content-between align-items-center pt-2 border-top mt-3">

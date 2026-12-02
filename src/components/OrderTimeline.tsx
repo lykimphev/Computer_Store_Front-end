@@ -33,7 +33,7 @@ export const OrderTimeline: React.FC<OrderTimelineProps> = ({ status }) => {
 
   const steps = [
     { id: 1, title: "Order Placed", desc: "Order submitted", icon: Clock },
-    { id: 2, title: "Confirmed", desc: "Payment verified", icon: ShieldCheck },
+    { id: 2, title: "Confirmed", desc: "Order accepted", icon: ShieldCheck },
     { id: 3, title: "Processing", desc: "Packing products", icon: Package },
     { id: 4, title: "Shipping", desc: "Out for delivery", icon: Truck },
     { id: 5, title: "Delivered", desc: isAllDelivered ? "Package received (Done)" : "Package received", icon: Gift },
