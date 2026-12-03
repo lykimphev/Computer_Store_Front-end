@@ -29,7 +29,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [rememberMe, setRememberMe] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [failedAttempts, setFailedAttempts] = useState<number>(0);
@@ -102,6 +101,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       if (onLoginSuccess) onLoginSuccess(user);
       navigate(destinationFor(user));
     } catch (err: any) {
+      // An unreachable or failing server is not a wrong password: say so, and do not count it.
+      if (err?.isAxiosError && (!err.response || err.response.status >= 500)) {
+        setErrorMsg("Cannot reach the server right now. Please try again in a moment.");
+        return;
+      }
       const backendData = err?.response?.data;
       if (err?.response?.status === 403) {
         setErrorMsg(backendData?.message || 'Your account has been deactivated. Please contact support or management.');
@@ -282,19 +286,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
             </div>
 
-            <div className="d-flex align-items-center justify-content-between mb-4">
-              <div className="form-check">
-                <input
-                  type="checkbox"
-                  className="form-check-input"
-                  id="rememberCheck"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  disabled={lockoutSeconds > 0}
-                />
-                <label className="form-check-label small text-secondary" htmlFor="rememberCheck">Remember me</label>
-              </div>
-
+            <div className="d-flex align-items-center justify-content-end mb-4">
               {/* Right Side: Attempts Counter & Lockout Timer */}
               {lockoutSeconds > 0 ? (
                 <div

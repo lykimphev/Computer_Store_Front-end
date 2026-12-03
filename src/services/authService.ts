@@ -1,6 +1,7 @@
 import apiClient from "../apis/apiClient";
 import type { ApiResponse } from "../apis/apiResponse";
 import type { User } from "../model/User";
+import { sessionStore } from "./sessionStore";
 
 const STORAGE_KEY_USER = "kp_computer_user_session";
 const STORAGE_KEY_TOKEN = "token";
@@ -8,30 +9,29 @@ const STORAGE_KEY_AVATARS = "kp_user_persistent_avatars";
 
 // Safe LocalStorage setter with quota protection
 const safeSetLocalStorage = (key: string, value: string): void => {
+  const target = key === STORAGE_KEY_AVATARS ? localStorage : sessionStore();
   try {
-    localStorage.setItem(key, value);
+    target.setItem(key, value);
   } catch (err: any) {
     console.warn(`LocalStorage quota warning on '${key}'. Purging heavy caches...`, err);
     try {
       // 1. First remove heavy avatar maps
       localStorage.removeItem(STORAGE_KEY_AVATARS);
-      localStorage.setItem(key, value);
+      target.setItem(key, value);
     } catch {
       // 2. If key is user session, strip avatar and save essential data only
       if (key === STORAGE_KEY_USER) {
         try {
           const parsed = JSON.parse(value);
           delete parsed.avatar;
-          localStorage.setItem(key, JSON.stringify(parsed));
+          target.setItem(key, JSON.stringify(parsed));
           return;
         } catch {}
       }
       // 3. Fallback: preserve token and retry
       try {
-        const token = localStorage.getItem(STORAGE_KEY_TOKEN);
         localStorage.clear();
-        if (token) localStorage.setItem(STORAGE_KEY_TOKEN, token);
-        localStorage.setItem(key, value);
+        target.setItem(key, value);
       } catch {}
     }
   }
@@ -81,13 +81,13 @@ export interface AuthRegister {
 export const AuthService = {
   getCurrentUser: (): User | null => {
     try {
-      const token = localStorage.getItem(STORAGE_KEY_TOKEN);
-      const data = localStorage.getItem(STORAGE_KEY_USER);
+      const token = sessionStore().getItem(STORAGE_KEY_TOKEN);
+      const data = sessionStore().getItem(STORAGE_KEY_USER);
 
       // Strictly require BOTH token and session data
       if (!token || !data) {
-        localStorage.removeItem(STORAGE_KEY_USER);
-        localStorage.removeItem(STORAGE_KEY_TOKEN);
+        sessionStore().removeItem(STORAGE_KEY_USER);
+        sessionStore().removeItem(STORAGE_KEY_TOKEN);
         return null;
       }
 
@@ -104,18 +104,18 @@ export const AuthService = {
 
       return user;
     } catch {
-      localStorage.removeItem(STORAGE_KEY_USER);
-      localStorage.removeItem(STORAGE_KEY_TOKEN);
+      sessionStore().removeItem(STORAGE_KEY_USER);
+      sessionStore().removeItem(STORAGE_KEY_TOKEN);
       return null;
     }
   },
 
   getToken: (): string | null => {
-    return localStorage.getItem(STORAGE_KEY_TOKEN);
+    return sessionStore().getItem(STORAGE_KEY_TOKEN);
   },
 
   isAuthenticated: (): boolean => {
-    return !!localStorage.getItem(STORAGE_KEY_TOKEN) && !!localStorage.getItem(STORAGE_KEY_USER);
+    return !!sessionStore().getItem(STORAGE_KEY_TOKEN) && !!sessionStore().getItem(STORAGE_KEY_USER);
   },
 
   saveUser: (user: User): void => {
@@ -415,8 +415,8 @@ export const AuthService = {
   },
 
   logout: (): void => {
-    localStorage.removeItem(STORAGE_KEY_USER);
-    localStorage.removeItem(STORAGE_KEY_TOKEN);
+    sessionStore().removeItem(STORAGE_KEY_USER);
+    sessionStore().removeItem(STORAGE_KEY_TOKEN);
     localStorage.removeItem("kp_computer_cart_items");
     localStorage.removeItem("kp_login_failed_attempts");
     localStorage.removeItem("kp_login_lockout_until");
