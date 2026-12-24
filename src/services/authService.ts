@@ -7,6 +7,10 @@ const STORAGE_KEY_USER = "kp_computer_user_session";
 const STORAGE_KEY_TOKEN = "token";
 const STORAGE_KEY_AVATARS = "kp_user_persistent_avatars";
 
+// Same public OAuth client ID that LoginPage/RegisterPage fall back to (not a secret).
+const GOOGLE_CLIENT_ID_FALLBACK =
+  "819190143418-qggekoatbll1ehtuv9ums8vn7mb90414.apps.googleusercontent.com";
+
 // Safe LocalStorage setter with quota protection
 const safeSetLocalStorage = (key: string, value: string): void => {
   const target = key === STORAGE_KEY_AVATARS ? localStorage : sessionStore();
@@ -408,8 +412,42 @@ export const AuthService = {
     };
   },
 
-  deleteAccount: async (): Promise<ApiResponse<void>> => {
-    const response = await apiClient.delete("/auth/delete-account");
+  /**
+   * Opens Google's account chooser and resolves with a fresh access token.
+   * Used to re-confirm identity for accounts that signed up with Google and have no
+   * password they know. The backend verifies the token with Google itself.
+   */
+  requestGoogleAccessToken: (): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const google = (window as any).google;
+      if (!google?.accounts?.oauth2) {
+        reject(new Error("Google Services are loading. Please try again in a moment."));
+        return;
+      }
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID_FALLBACK,
+        scope: "email profile openid",
+        callback: (tokenResponse: any) => {
+          if (tokenResponse?.error || !tokenResponse?.access_token) {
+            reject(new Error("Google confirmation was cancelled or failed."));
+            return;
+          }
+          resolve(tokenResponse.access_token);
+        },
+        error_callback: () => reject(new Error("Google confirmation was cancelled or failed.")),
+      });
+      client.requestAccessToken();
+    }),
+
+  /**
+   * Permanently deletes the signed-in account. The server requires proof of identity:
+   * the account password, or a fresh Google access token for the same email.
+   * Sent with POST because some proxies drop the body of a DELETE request.
+   */
+  deleteAccount: async (
+    proof: { password: string } | { access_token: string }
+  ): Promise<ApiResponse<void>> => {
+    const response = await apiClient.post("/auth/delete-account", proof);
     AuthService.logout();
     return response.data;
   },

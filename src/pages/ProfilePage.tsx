@@ -65,6 +65,15 @@ export const ProfilePage: React.FC = () => {
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
   const [deletingAccount, setDeletingAccount] = useState<boolean>(false);
   const [deleteError, setDeleteError] = useState<string>("");
+  const [deletePassword, setDeletePassword] = useState<string>("");
+
+  // Never keep a typed password around once the delete dialog is closed.
+  useEffect(() => {
+    if (!showDeleteModal) {
+      setDeletePassword("");
+      setDeleteError("");
+    }
+  }, [showDeleteModal]);
 
   useEffect(() => {
     const u = authService.getCurrentUser();
@@ -287,17 +296,39 @@ export const ProfilePage: React.FC = () => {
     window.location.reload();
   };
 
-  const handleConfirmDeleteAccount = async () => {
+  const finishDeleteAccount = async (
+    proof: { password: string } | { access_token: string }
+  ) => {
     setDeletingAccount(true);
     setDeleteError("");
     try {
-      await authService.deleteAccount();
+      await authService.deleteAccount(proof);
       setShowDeleteModal(false);
       navigate("/login");
       window.location.reload();
     } catch (err: any) {
       setDeleteError(err?.response?.data?.message || err?.message || "Failed to delete account.");
       setDeletingAccount(false);
+    }
+  };
+
+  // Delete with the account password.
+  const handleConfirmDeleteAccount = async () => {
+    if (!deletePassword) {
+      setDeleteError("Please enter your password to confirm.");
+      return;
+    }
+    await finishDeleteAccount({ password: deletePassword });
+  };
+
+  // Delete after re-confirming with Google (for accounts created with Google sign-in).
+  const handleConfirmDeleteWithGoogle = async () => {
+    setDeleteError("");
+    try {
+      const accessToken = await authService.requestGoogleAccessToken();
+      await finishDeleteAccount({ access_token: accessToken });
+    } catch (err: any) {
+      setDeleteError(err?.message || "Google confirmation failed.");
     }
   };
 
@@ -872,9 +903,41 @@ loading="lazy" decoding="async"                                         src={for
                     {deleteError}
                   </div>
                 )}
-                <p className="text-secondary small mb-4">
-                  Are you sure you want to delete your account (<strong>{currentUser?.email}</strong>)? All your personal profile information, invoices, and purchase records will be permanently removed.
+                <p className="text-secondary small mb-3">
+                  Are you sure you want to delete your account (<strong>{currentUser?.email}</strong>)? Your profile, sign-in and product reviews will be permanently removed. Past orders, payments and invoices are kept by the store for accounting records, but they will no longer be linked to your account.
                 </p>
+
+                <div className="text-start mb-3">
+                  <label htmlFor="delete-account-password" className="form-label small fw-semibold mb-1">
+                    Enter your password to confirm
+                  </label>
+                  <input
+                    id="delete-account-password"
+                    type="password"
+                    className="form-control rounded-3"
+                    autoComplete="current-password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !deletingAccount) handleConfirmDeleteAccount();
+                    }}
+                    disabled={deletingAccount}
+                    placeholder="Current password"
+                  />
+                  <div className="d-flex align-items-center gap-2 mt-3">
+                    <button
+                      type="button"
+                      onClick={handleConfirmDeleteWithGoogle}
+                      disabled={deletingAccount}
+                      className="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                    >
+                      Confirm with Google
+                    </button>
+                    <span className="text-secondary" style={{ fontSize: "12px" }}>
+                      Signed up with Google and have no password? Use this instead.
+                    </span>
+                  </div>
+                </div>
 
                 <div className="d-flex justify-content-end gap-2">
                   <button
