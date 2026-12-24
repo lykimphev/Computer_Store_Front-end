@@ -453,6 +453,17 @@ export const AuthService = {
   },
 
   logout: (): void => {
+    // Ask the server to revoke the JWT. The token is captured and sent explicitly
+    // because storage is cleared synchronously below, before axios's request
+    // interceptor would otherwise read it. Fire-and-forget: errors are ignored so
+    // logout always succeeds locally (offline, expired token, server down).
+    const token = AuthService.getToken();
+    if (token) {
+      apiClient
+        .post("/auth/logout", null, { headers: { Authorization: `Bearer ${token}` } })
+        .catch(() => {});
+    }
+
     sessionStore().removeItem(STORAGE_KEY_USER);
     sessionStore().removeItem(STORAGE_KEY_TOKEN);
     localStorage.removeItem("kp_computer_cart_items");
