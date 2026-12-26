@@ -175,12 +175,8 @@ export const ProfilePage: React.FC = () => {
           ctx?.drawImage(img, 0, 0, width, height);
 
           const compressedBase64 = canvas.toDataURL("image/jpeg", 0.8);
+          // Preview only: the photo is stored once "Save Changes" sends it to the server.
           setAvatar(compressedBase64);
-          if (currentUser) {
-            const updated = { ...currentUser, avatar: compressedBase64 };
-            authService.saveUser(updated);
-            setCurrentUser(updated);
-          }
         };
         img.src = event.target?.result as string;
       };
@@ -278,7 +274,8 @@ export const ProfilePage: React.FC = () => {
         fullName,
         phone,
         address,
-        avatar,
+        // Empty while the profile is still loading: don't overwrite the saved photo.
+        avatar: avatar || undefined,
       });
       setCurrentUser(res.data);
       setSavedSuccess(true);

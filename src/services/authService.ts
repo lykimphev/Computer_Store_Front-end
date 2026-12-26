@@ -5,65 +5,24 @@ import { sessionStore } from "./sessionStore";
 
 const STORAGE_KEY_USER = "kp_computer_user_session";
 const STORAGE_KEY_TOKEN = "token";
-const STORAGE_KEY_AVATARS = "kp_user_persistent_avatars";
 
 // Same public OAuth client ID that LoginPage/RegisterPage fall back to (not a secret).
 const GOOGLE_CLIENT_ID_FALLBACK =
   "819190143418-qggekoatbll1ehtuv9ums8vn7mb90414.apps.googleusercontent.com";
 
-// Safe LocalStorage setter with quota protection
-const safeSetLocalStorage = (key: string, value: string): void => {
-  const target = key === STORAGE_KEY_AVATARS ? localStorage : sessionStore();
-  try {
-    target.setItem(key, value);
-  } catch (err: any) {
-    console.warn(`LocalStorage quota warning on '${key}'. Purging heavy caches...`, err);
-    try {
-      // 1. First remove heavy avatar maps
-      localStorage.removeItem(STORAGE_KEY_AVATARS);
-      target.setItem(key, value);
-    } catch {
-      // 2. If key is user session, strip avatar and save essential data only
-      if (key === STORAGE_KEY_USER) {
-        try {
-          const parsed = JSON.parse(value);
-          delete parsed.avatar;
-          target.setItem(key, JSON.stringify(parsed));
-          return;
-        } catch {}
-      }
-      // 3. Fallback: preserve token and retry
-      try {
-        localStorage.clear();
-        target.setItem(key, value);
-      } catch {}
-    }
-  }
-};
+// Earlier versions cached avatars permanently in localStorage: remove what they left behind.
+localStorage.removeItem("kp_user_persistent_avatars");
 
-const getStoredAvatar = (email: string): string | null => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_AVATARS);
-    if (!raw) return null;
-    const map = JSON.parse(raw);
-    return map[email.toLowerCase()] || null;
-  } catch {
-    return null;
-  }
-};
+// Uploaded avatars are base64 image data: keep them in memory only, never in web storage.
+// http(s) avatar links (Google pictures) are not image data and stay in the session.
+let memoryAvatar: { userId: User["id"]; src: string } | null = null;
 
-const setStoredAvatar = (email: string, avatar: string): void => {
+const safeSetSession = (key: string, value: string): void => {
   try {
-    // Only store reasonably sized avatar strings (under 200KB)
-    if (avatar && avatar.length > 200000) {
-      console.warn("Avatar too large to cache in LocalStorage. Skipping raw cache.");
-      return;
-    }
-    const raw = localStorage.getItem(STORAGE_KEY_AVATARS);
-    const map = raw ? JSON.parse(raw) : {};
-    map[email.toLowerCase()] = avatar;
-    safeSetLocalStorage(STORAGE_KEY_AVATARS, JSON.stringify(map));
-  } catch {}
+    sessionStore().setItem(key, value);
+  } catch (err) {
+    console.warn(`Could not save '${key}' to session storage.`, err);
+  }
 };
 
 export interface AuthLogin {
@@ -98,12 +57,8 @@ export const AuthService = {
       const user: User = JSON.parse(data);
       user.token = token;
 
-      // Re-attach persistent avatar if available
-      if (user.email && !user.avatar) {
-        const savedAvatar = getStoredAvatar(user.email);
-        if (savedAvatar) {
-          user.avatar = savedAvatar;
-        }
+      if (!user.avatar && memoryAvatar?.userId === user.id) {
+        user.avatar = memoryAvatar.src;
       }
 
       return user;
@@ -124,15 +79,10 @@ export const AuthService = {
 
   saveUser: (user: User): void => {
     try {
-      if (user.avatar && user.email) {
-        setStoredAvatar(user.email, user.avatar);
-      }
-      // If avatar is excessively large, strip from session payload
-      let sessionUser = { ...user };
-      if (sessionUser.avatar && sessionUser.avatar.length > 150000) {
-        sessionUser = { ...sessionUser, avatar: undefined };
-      }
-      safeSetLocalStorage(STORAGE_KEY_USER, JSON.stringify(sessionUser));
+      const isImageData = !!user.avatar?.startsWith("data:");
+      memoryAvatar = isImageData ? { userId: user.id, src: user.avatar! } : null;
+      const sessionUser = isImageData ? { ...user, avatar: undefined } : user;
+      safeSetSession(STORAGE_KEY_USER, JSON.stringify(sessionUser));
     } catch (e) {
       console.warn("Failed to persist user session:", e);
     }
@@ -166,14 +116,10 @@ export const AuthService = {
       role_id: rawUser.role_id,
       email_verified_at: rawUser.email_verified_at || null,
       token,
+      avatar: rawUser.avatar || undefined,
     };
 
-    const savedAvatar = getStoredAvatar(user.email);
-    if (savedAvatar) {
-      user.avatar = savedAvatar;
-    }
-
-    safeSetLocalStorage(STORAGE_KEY_TOKEN, token);
+    safeSetSession(STORAGE_KEY_TOKEN, token);
     AuthService.saveUser(user);
 
     return {
@@ -219,11 +165,7 @@ export const AuthService = {
       avatar: rawUser.avatar,
     };
 
-    if (user.avatar && user.email) {
-      setStoredAvatar(user.email, user.avatar);
-    }
-
-    safeSetLocalStorage(STORAGE_KEY_TOKEN, token);
+    safeSetSession(STORAGE_KEY_TOKEN, token);
     AuthService.saveUser(user);
 
     return {
@@ -261,13 +203,8 @@ export const AuthService = {
         token,
       };
 
-      const savedAvatar = getStoredAvatar(user.email);
-      if (savedAvatar) {
-        user.avatar = savedAvatar;
-      }
-
       if (token) {
-        safeSetLocalStorage(STORAGE_KEY_TOKEN, token);
+        safeSetSession(STORAGE_KEY_TOKEN, token);
       }
       AuthService.saveUser(user);
 
@@ -354,8 +291,9 @@ export const AuthService = {
     try {
       const response = await apiClient.get("/auth/me");
       const rawUser = response.data?.data || response.data;
-      if (!rawUser?.id) return AuthService.getCurrentUser();
       const current = AuthService.getCurrentUser();
+      // Signed out while the request was in flight, or an unusable response.
+      if (!current || !rawUser?.id) return current;
       const merged: User = {
         ...(current || {}),
         id: rawUser.id,
@@ -363,7 +301,7 @@ export const AuthService = {
         email: rawUser.email || current?.email || "",
         phone: rawUser.phone || "",
         address: rawUser.address || "",
-        avatar: rawUser.avatar || current?.avatar,
+        avatar: rawUser.avatar || undefined,
         role: rawUser.role || current?.role,
         role_id: rawUser.role_id ?? current?.role_id,
         email_verified_at: rawUser.email_verified_at ?? current?.email_verified_at ?? null,
@@ -466,6 +404,7 @@ export const AuthService = {
 
     sessionStore().removeItem(STORAGE_KEY_USER);
     sessionStore().removeItem(STORAGE_KEY_TOKEN);
+    memoryAvatar = null;
     localStorage.removeItem("kp_computer_cart_items");
     localStorage.removeItem("kp_login_failed_attempts");
     localStorage.removeItem("kp_login_lockout_until");

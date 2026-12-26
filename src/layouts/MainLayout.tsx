@@ -21,6 +21,14 @@ export default function MainLayout() {
     return cartService.getCart().reduce((sum, item) => sum + item.quantity, 0);
   });
 
+  // Uploaded avatars are held in memory only, so fetch it again after a page reload.
+  // The interval below picks up the result.
+  useEffect(() => {
+    if (authService.isAuthenticated() && !authService.getCurrentUser()?.avatar) {
+      authService.refreshProfile();
+    }
+  }, []);
+
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentUser(authService.getCurrentUser());
